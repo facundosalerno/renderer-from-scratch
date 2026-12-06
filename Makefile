@@ -1,25 +1,51 @@
 CC      = gcc
-CFLAGS  = -Wall -Wextra -O2 -std=c11
-TARGET  = build/renderer
+CFLAGS_COMMON = -Wall -Wextra -std=c11
+
+MODE ?= release
+
+ifeq ($(MODE),debug)
+  # Para debugear compilar con debug y correr con gdb (lldb en macOS):
+  # make debug
+  # gdb ./build/debug/renderer
+  # run          # corre hasta que crashea
+  # bt           # backtrace
+  # info locals  # valores de las variables locales en ese punto (lldb: v)
+  # print p      # imprime una variable cualquiera
+  # frame 1      # sube a la funcion caller (lldb: f 1)
+  CFLAGS  = $(CFLAGS_COMMON) -g3 -O0 -fno-omit-frame-pointer
+  LDFLAGS =
+else
+  # Para build normal correr con uno de los dos:
+  # make build && ./build/release/renderer
+  # make run
+  CFLAGS  = $(CFLAGS_COMMON) -O2 -DNDEBUG
+  LDFLAGS =
+endif
+
+BUILD_DIR = build/$(MODE)
+TARGET    = $(BUILD_DIR)/renderer
 
 SRCS    = $(wildcard src/*.c)
-OBJS    = $(SRCS:src/%.c=build/%.o)
-DEPS    = $(SRCS:src/%.c=build/%.d)
+OBJS    = $(SRCS:src/%.c=$(BUILD_DIR)/%.o)
+DEPS    = $(OBJS:.o=.d)
 
-.PHONY: build run clean
+.PHONY: build debug run clean
 
 build: $(TARGET)
 
-$(TARGET): $(OBJS) | mkdir_build
-	$(CC) $(CFLAGS) -o $@ $^ -lm
+debug:
+	$(MAKE) MODE=debug build
 
-build/%.o: src/%.c | mkdir_build
+$(TARGET): $(OBJS)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^ -lm
+
+$(BUILD_DIR)/%.o: src/%.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
 
--include $(DEPS)
+$(BUILD_DIR):
+	mkdir -p $@
 
-mkdir_build:
-	mkdir -p build
+-include $(DEPS)
 
 run: $(TARGET)
 	./$(TARGET)
