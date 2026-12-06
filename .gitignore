@@ -56,3 +56,5 @@ dkms.conf
 
 build/
 vgcore*
+
+.DS_Store
