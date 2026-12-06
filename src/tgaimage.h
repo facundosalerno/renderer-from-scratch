@@ -52,4 +52,4 @@ void tga_set(TGAImage* fb, Point point, Color c);
 
 void tga_draw_line(TGAImage* fb, Line line, Color color);
 void tga_draw_triangle(TGAImage* fb, Triangle triangle, Color color);
-void tga_fill_triangle(TGAImage* fb, Triangle triangle, Color color);
+void tga_draw_area(TGAImage* fb, Area area, Color color);
