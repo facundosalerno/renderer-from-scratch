@@ -249,16 +249,10 @@ void tga_draw_line(TGAImage* fb, Line line, Color color){
     }
 }
 
-void tga_draw_triangle(TGAImage* fb, Triangle triangle, Color color){
-    tga_draw_line(fb, triangle.lines[0], color);
-    tga_draw_line(fb, triangle.lines[1], color);
-    tga_draw_line(fb, triangle.lines[2], color);
-}
-
-void tga_draw_area(TGAImage* fb, Area area, Color color){
-    if(area.area != NULL && area.area > 0){
-        for(int i=0; i<area.n_area; i++){
-            tga_draw_line(fb, area.area[i], color);
+void tga_draw_surface(TGAImage* fb, Surface surface, Color color){
+    if(surface.lines != NULL){
+        for(unsigned int i=0; i<surface.len; i++){
+            tga_draw_line(fb, surface.lines[i], color);
         }   
     }
 }

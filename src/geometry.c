@@ -11,7 +11,7 @@ int max(int a, int b){
 }
 
 Line line(Point a, Point b) {
-    Line line = {.m = 0.0, .b = 0.0, .len = 0, .points = NULL};
+    Line line = { .len = 0, .points = NULL };
 
     bool steep = abs(a.x-b.x) < abs(a.y-b.y);
     if (steep) { // if the line is steep, we transpose the image
@@ -43,114 +43,31 @@ Line line(Point a, Point b) {
             ierror -= 2 * (b.x-a.x);
         }
     }
-    // Calculo pendiente y ordenada
-    float delta_y = line.points[line.len-1].y - line.points[0].y;
-    float delta_x = line.points[line.len-1].x - line.points[0].x;
-    line.m = delta_y / delta_x;
-    line.b = line.points[0].y - line.m * line.points[0].x;
     return line;
-}
-
-Line* longest(Line* l1, Line* l2){
-    return l1->len >= l2->len ? l1 : l2;
-}
-
-bool equals(Line* l1, Line* l2){
-    if(l1 == l2)
-        return true;
-    if(
-        // Sus punto iniciales (X0, Y0, Z0) son los mismos
-        l1->points[0].x == l2->points[0].x && l1->points[0].y == l2->points[0].y && l1->points[0].z == l2->points[0].z
-        &&
-        // Sus puntos finales tambien
-        l1->points[l1->len-1].x == l2->points[l1->len-1].x && l1->points[l1->len-1].y == l2->points[l1->len-1].y && l1->points[l1->len-1].z == l2->points[l1->len-1].z
-    )
-        return true;
-    return false;
-}
-
-bool contains(Line* l1, Point* p1){
-    return contains_x(l1, p1->x) && contains_y(l1, p1->y) && contains_z(l1, p1->z);
-}
-
-bool contains_x(Line* l1 , int x){
-    int x_1 = l1->points[l1->len-1].x >= l1->points[0].x ? l1->points[l1->len-1].x : l1->points[0].x;
-    int x_0 = l1->points[0].x <= l1->points[l1->len-1].x ? l1->points[0].x : l1->points[l1->len-1].x;
-    return x >= x_0 && x <= x_1;
-}
-
-bool contains_y(Line* l1 , int y){
-    int y_1 = l1->points[l1->len-1].y >= l1->points[0].y ? l1->points[l1->len-1].y : l1->points[0].y;
-    int y_0 = l1->points[0].y <= l1->points[l1->len-1].y ? l1->points[0].y : l1->points[l1->len-1].y;
-    return y >= y_0 && y <= y_1;
-}
-
-bool contains_z(Line* l1 , int z){
-    int z_1 = l1->points[l1->len-1].z >= l1->points[0].z ? l1->points[l1->len-1].z : l1->points[0].z;
-    int z_0 = l1->points[0].z <= l1->points[l1->len-1].z ? l1->points[0].z : l1->points[l1->len-1].z;
-    return z >= z_0 && z <= z_1;
 }
 
 Triangle triangle(Point a, Point b, Point c){
     Triangle t;
-
-    t.vertex[0] = a;
-    t.vertex[1] = b;
-    t.vertex[2] = c;
-
-    t.lines[0] = line(a, b);
-    t.lines[1] = line(b, c);
-    t.lines[2] = line(c, a);
-
+    t.points[0] = a;
+    t.points[1] = b;
+    t.points[2] = c;
     return t;
 }
 
-double signed_triangle_area(Point a, Point b, Point c){
-    /* Devuelve el area de el triangulo formado por los puntos a, b y c pudiendo devolver area negativa (por eso es signed) */
-    
-    // La interpretacion del area negativa es en realidad que el poligono esta orientado negativamente
-    // https://en.wikipedia.org/wiki/Shoelace_formula
-    return 0.5 * ((b.y-a.y)*(b.x+a.x) + (c.y-b.y)*(c.x+b.x) + (a.y-c.y)*(a.x+c.x));
+Surface triangle_perimeter(Triangle triangle){
+    Surface s = { .len = 3, .lines = malloc(sizeof(Line) * 3) };
+
+    Point a = triangle.points[0];
+    Point b = triangle.points[1];
+    Point c = triangle.points[2];
+
+    s.lines[0] = line(a, b);
+    s.lines[1] = line(b, c);
+    s.lines[2] = line(c, a);
+    return s;
 }
 
-bool point_inside_triangle(Point point, Triangle triangle){
-    /* Indica si un punto esta dentro del area del triangulo */
-
-    // Para entender esta funcion repasar barycentric coordinates (https://haqr.eu/tinyrenderer/barycentric/)
-    // La idea es que el punto pertenece al triangulo si los factores alpha, beta y gamma son positivos.
-    // Estos factores son obtenidos a partir de dividir dos areas:
-    // - la del subtriangulo formado entre el punto y el triangulo (son 3 subatriangulos)
-    // - la del triangulo (ABC)
-    //
-    //        C
-    //       /|\
-    //      / | \
-    //     /  |  \
-    //    /   P   \
-    //   /  .   .  \
-    //  / .       . \
-    // A-------------B
-    //
-    // Queda entonces:
-    // alpha = Area(PBC) / Area(ABC)
-    // beta = Area(PCA) / Area(ABC)
-    // gamma = Area(PAB) / Area(ABC)
-    //
-    // Notar que el divisor es siempre el area del triangulo completa y cada uno de los tres dividendos es uno
-    // de los subtriangulos formados entre P y el triangulo ABC
-
-    Point a = triangle.vertex[0];
-    Point b = triangle.vertex[1];
-    Point c = triangle.vertex[2];
-
-    double total_area = signed_triangle_area(a, b, c);
-    double alpha = signed_triangle_area(point, b, c) / total_area;
-    double beta = signed_triangle_area(point, c, a) / total_area;
-    double gamma = signed_triangle_area(point, a, b) / total_area;
-    return alpha >= 0 && beta >= 0 && gamma >= 0;
-}
-
-Area triangle_area_sr(Triangle triangle){
+Surface triangle_area_sr(Triangle triangle){
     /* Devuelve el area del triangulo calculada por el metodo Scanline Rendering */
     
     // Si el triangulo debe contener tambien las lineas necesarias para cubrir toda su area o caso 
@@ -167,9 +84,9 @@ Area triangle_area_sr(Triangle triangle){
     //    el tope.
     // 3. Dibujo la linea horizontal a partir de los vertices encontrados en el paso 2
 
-    Point a = triangle.vertex[0];
-    Point b = triangle.vertex[1];
-    Point c = triangle.vertex[2];
+    Point a = triangle.points[0];
+    Point b = triangle.points[1];
+    Point c = triangle.points[2];
 
     // 1. Para el ordenado uso bubblesort adhoc: establezco el orden ascendente a < b < c
     if(a.y > b.y){
@@ -189,10 +106,10 @@ Area triangle_area_sr(Triangle triangle){
     // ordenados: 'a' es el de mas abajo, no importa cual era antes. 'b' es el del medio. 'c' es el de mas 
     // arriba en la imagen.
 
-    unsigned int n_area = c.y - a.y + 1;
-    Area area = {
-        .area = malloc(sizeof(Line) * n_area), 
-        .n_area = n_area
+    unsigned int len = c.y - a.y + 1;
+    Surface surface = {
+        .lines = malloc(sizeof(Line) * len), 
+        .len = len
     };
 
     // 2. Aca ocurre el 50% del paso 2: encontrar para cada punto de 'y' (solo del segmento desde 'a' 
@@ -223,11 +140,11 @@ Area triangle_area_sr(Triangle triangle){
             Point px2 = {.x=x2, .y=y};
             // Si 'a.y' es la ubicacion de la parte mas baja del triangulo y 'y' es la ubicacion 
             // actual, 'y - a.y' es la ubicaicon actual relativa. Esto aplica igual para el segundo loop
-            area.area[y - a.y] = line(px1, px2);
+            surface.lines[y - a.y] = line(px1, px2);
         }
     }else{
         // Solo dibujamos la linea segmento entre a y b
-        area.area[0] = line(a, b);
+        surface.lines[0] = line(a, b);
     }
 
     // 2. Aca ocurre el 50% restante del paso 2: analogamente se pinta la parte restante
@@ -248,13 +165,63 @@ Area triangle_area_sr(Triangle triangle){
         int x2 = a.x + (y - a.y) * (c.x - a.x) / (c.y - a.y);
         Point px1 = {.x=x1, .y=y};
         Point px2 = {.x=x2, .y=y};
-        area.area[y - a.y] = line(px1, px2);
+        surface.lines[y - a.y] = line(px1, px2);
     }
 
-    return area;
+    return surface;
 }
 
-Area triangle_area_bb(Triangle triangle){
+double signed_area(Point a, Point b, Point c){
+    /* Devuelve el area de el triangulo formado por los puntos a, b y c pudiendo devolver area negativa (por eso es signed) */
+    
+    // La interpretacion del area negativa es en realidad que el poligono esta orientado negativamente
+    // https://en.wikipedia.org/wiki/Shoelace_formula
+    return 0.5 * ((b.y-a.y)*(b.x+a.x) + (c.y-b.y)*(c.x+b.x) + (a.y-c.y)*(a.x+c.x));
+}
+
+double signed_triangle_area(Triangle triangle){
+    return signed_area(triangle.points[0], triangle.points[1], triangle.points[2]);
+}
+
+bool point_inside_triangle(Point point, Triangle triangle){
+    /* Indica si un punto esta dentro del area del triangulo */
+
+    /* Para entender esta funcion repasar barycentric coordinates (https://haqr.eu/tinyrenderer/barycentric/)
+     * La idea es que el punto pertenece al triangulo si los factores alpha, beta y gamma son positivos.
+     * Estos factores son obtenidos a partir de dividir dos areas:
+     * - la del subtriangulo formado entre el punto y el triangulo (son 3 subatriangulos)
+     * - la del triangulo (ABC)
+     *
+     *        C
+     *       /|\
+     *      / | \
+     *     /  |  \
+     *    /   P   \
+     *   /  .   .  \
+     *  / .       . \
+     * A-------------B
+     *
+     * Queda entonces:
+     * alpha = Area(PBC) / Area(ABC)
+     * beta = Area(PCA) / Area(ABC)
+     * gamma = Area(PAB) / Area(ABC)
+     *
+     * Notar que el divisor es siempre el area del triangulo completa y cada uno de los tres dividendos es uno
+     * de los subtriangulos formados entre P y el triangulo ABC
+     */
+
+    Point a = triangle.points[0];
+    Point b = triangle.points[1];
+    Point c = triangle.points[2];
+
+    double total_area = signed_area(a, b, c);
+    double alpha = signed_area(point, b, c) / total_area;
+    double beta = signed_area(point, c, a) / total_area;
+    double gamma = signed_area(point, a, b) / total_area;
+    return alpha >= 0 && beta >= 0 && gamma >= 0;
+}
+
+Surface triangle_area_bb(Triangle triangle){
     /* Devuelve el area del triangulo calculada por el metodo Bounding Box */
 
     // Este algoritmo se puede resumir en el siguiente pseudo-codigo
@@ -270,9 +237,19 @@ Area triangle_area_bb(Triangle triangle){
     //
     // Es menos eficiente que el metodo por Scanline Rendering pero es paralelizable
 
-    Point a = triangle.vertex[0];
-    Point b = triangle.vertex[1];
-    Point c = triangle.vertex[2];
+    Point a = triangle.points[0];
+    Point b = triangle.points[1];
+    Point c = triangle.points[2];
+
+    Surface surface = { .len = 0, .lines = NULL };
+
+    double total_area = signed_area(a, b, c);
+    if(total_area < 1){
+        // Descarta triangulos que estan orientados negativamente, es decir, que son
+        // la parte "de atras" de la figura. Y ademas descarta los triangulos que cubren
+        // menos de un pixel
+        return surface;
+    }
 
     // Determina los vertices del bounding box: seria el rectangulo mas chico posible que encierra al triangulo
 
@@ -281,17 +258,21 @@ Area triangle_area_bb(Triangle triangle){
     int bb_max_x = max(a.x, max(b.x, c.x));
     int bb_max_y = max(a.y, max(b.y, c.y));
 
-    Area area = { .area = malloc(sizeof(Line) * (bb_max_x - bb_min_x + 1)) };
-    area.n_area = 0;
+    surface.lines = malloc(sizeof(Line) * (bb_max_x - bb_min_x + 1));
+    surface.len = 0;
 
     for(int x=bb_min_x; x<=bb_max_x; x++){
-        Line* l = &area.area[area.n_area];
+        Line* l = &surface.lines[surface.len];
+        l->points = NULL;
         l->len = 0;
 
         for(int y=bb_min_y; y<=bb_max_y; y++){
             Point test_point = {.x = x, .y = y};
-            if(point_inside_triangle(test_point, triangle)){
-
+            double alpha = signed_area(test_point, b, c) / total_area;
+            double beta = signed_area(test_point, c, a) / total_area;
+            double gamma = signed_area(test_point, a, b) / total_area;
+            if(alpha >= 0 && beta >= 0 && gamma >= 0){
+                // El punto esta dentro del triangulo
                 if(l->len == 0){
                     l->points = malloc(sizeof(Point) * (bb_max_y - bb_min_y + 1));
                 }
@@ -299,37 +280,35 @@ Area triangle_area_bb(Triangle triangle){
                 Point* p = &l->points[l->len++];
                 p->x = x;
                 p->y = y;
+                p->z = alpha * a.z + beta * b.z + gamma * c.z;
             }
         }
 
         if(l->len > 0){
-            area.n_area++;
+            surface.len++;
             l->points = realloc(l->points, sizeof(Point) * l->len);
         }
     }
 
-    if(area.n_area > 0){
-        area.area = realloc(area.area, (sizeof(Line)) * area.n_area);
+    if(surface.len > 0){
+        surface.lines = realloc(surface.lines, (sizeof(Line)) * surface.len);
     }
 
-    return area;
+    return surface;
 }
 
-void line_free(Line line){
-    free(line.points);
+void line_free(Line* line){
+    free(line->points);
+    line->points = NULL;
 }
 
-void triangle_free(Triangle triangle){
-    line_free(triangle.lines[0]);
-    line_free(triangle.lines[1]);
-    line_free(triangle.lines[2]);
-}
-
-void area_free(Area area){
-    if(area.area != NULL){
-        for(unsigned int i=0; i<area.n_area; i++){
-            line_free(area.area[i]);
+void surface_free(Surface* surface){
+    if(surface->lines != NULL){
+        for(unsigned int i=0; i<surface->len; i++){
+            line_free(&surface->lines[i]);
         }
     }
-    free(area.area);
+    free(surface->lines);
+    surface->lines = NULL;
+    surface->len = 0;
 }

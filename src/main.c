@@ -16,15 +16,14 @@ Point project(int w, int h, Vertex v){
     Point p = {
         .x = round((v.x + 1.0) * w / 2), 
         .y = round((v.y + 1.0) * h / 2), 
-        .z = 0
+        .z = round((v.z + 1.0) * 256 / 2) // Para representar profundidad aca tiene que transformarse de 0 a 255
     };
     return p;
 }
 
 
-void triangle_rasterization(){
-
-    Model model = wavefront_read("input/african_head.obj");
+void triangle_rasterization(){    
+    Model model = wavefront_read("input/diablo3_pose.obj");
     if(strcmp(model.error, "") != 0){
         printf("error loading model: %s", model.error);
         return;
@@ -51,16 +50,15 @@ void triangle_rasterization(){
         Point p3 = project(width, height, v3);
 
         Triangle t = triangle(p1, p2, p3);
-        Area a = triangle_area_bb(t);
+        Surface s = triangle_area_bb(t);
         //Area a = triangle_area_sr(t);
         Color random_color = {.bgra={rand() % 255, rand() % 255, rand() % 255}, .bytespp=4};
-        tga_draw_area(framebuffer, a, random_color);
+        tga_draw_surface(framebuffer, s, random_color);
         // Para ver vertices en lugar del background
         // tga_draw_line(framebuffer, t.lines[0], red);
         // tga_draw_line(framebuffer, t.lines[1], red);
         // tga_draw_line(framebuffer, t.lines[2], red);
-        triangle_free(t);
-        area_free(a);
+        surface_free(&s);
     }
 
     // Este for es opcional, solo para marcar los vertices de cada triangulo a fines de debug
@@ -71,12 +69,11 @@ void triangle_rasterization(){
     // }
 
     //char filename[64];
-    //snprintf(filename, sizeof(filename), "output/diablo3_pose_%dg.tga", g);
-    tga_write(framebuffer, "output/african_head_bb.tga", true, false);
+    //snprintf(filename, sizeof(filename), "output/rotate/diablo3_pose_bb_%dg.tga", g);
+    tga_write(framebuffer, "output/diablo3_pose_bb.tga", true, false);
 
     tga_free(framebuffer);
     wavefront_free(&model);
-
     return;
 }
 
