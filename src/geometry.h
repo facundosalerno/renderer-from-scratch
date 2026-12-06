@@ -6,6 +6,7 @@
 
 typedef struct {
     int x, y, z;
+    Color color;
 } Point;
 
 typedef struct {

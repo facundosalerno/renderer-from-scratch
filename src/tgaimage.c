@@ -245,7 +245,7 @@ void tga_set(TGAImage* fb, Point point, Color c) {
 
 void tga_draw_line(TGAImage* fb, Line line, Color color){
     for(unsigned int i=0; i < line.len; i++){
-        tga_set(fb, line.points[i], color);
+        tga_set(fb, line.points[i], line.points[i].color /*color*/);
     }
 }
 

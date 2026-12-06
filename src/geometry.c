@@ -271,6 +271,10 @@ Surface triangle_area_bb(Triangle triangle){
             double alpha = signed_area(test_point, b, c) / total_area;
             double beta = signed_area(test_point, c, a) / total_area;
             double gamma = signed_area(test_point, a, b) / total_area;
+
+            // Le saca el centro al triangulo
+            if(alpha > 0.1 && beta > 0.1 && gamma > 0.1) continue;
+
             if(alpha >= 0 && beta >= 0 && gamma >= 0){
                 // El punto esta dentro del triangulo
                 if(l->len == 0){
@@ -281,6 +285,8 @@ Surface triangle_area_bb(Triangle triangle){
                 p->x = x;
                 p->y = y;
                 p->z = alpha * a.z + beta * b.z + gamma * c.z;
+                Color color = { .bgra = {alpha * 255, beta * 255, gamma * 255, 255}, .bytespp = 4 };
+                p->color = color;
             }
         }
 

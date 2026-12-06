@@ -51,22 +51,10 @@ void triangle_rasterization(){
 
         Triangle t = triangle(p1, p2, p3);
         Surface s = triangle_area_bb(t);
-        //Area a = triangle_area_sr(t);
         Color random_color = {.bgra={rand() % 255, rand() % 255, rand() % 255}, .bytespp=4};
         tga_draw_surface(framebuffer, s, random_color);
-        // Para ver vertices en lugar del background
-        // tga_draw_line(framebuffer, t.lines[0], red);
-        // tga_draw_line(framebuffer, t.lines[1], red);
-        // tga_draw_line(framebuffer, t.lines[2], red);
         surface_free(&s);
     }
-
-    // Este for es opcional, solo para marcar los vertices de cada triangulo a fines de debug
-    // for(int i=0; i<model.v_len; i++){
-    //     Vertex v = model.v[i];
-    //     Point p = project(width, height, v);
-    //     tga_set(framebuffer, p, white);
-    // }
 
     //char filename[64];
     //snprintf(filename, sizeof(filename), "output/rotate/diablo3_pose_bb_%dg.tga", g);
@@ -79,9 +67,27 @@ void triangle_rasterization(){
 
 
 
+void triangle_depth_testing(){
+    int width = 64;
+    int height = 64;
+    TGAImage* framebuffer = tga_create(width, height, TGA_RGB);
+
+    Point a = {.x = 17, .y =  4, .z =  13};
+    Point b = {.x = 55, .y = 39, .z = 128};
+    Point c = {.x = 23, .y = 59, .z = 255};
+
+    Triangle t = triangle(a, b, c);
+    Surface s = triangle_area_bb(t);
+    Color dummy;
+    tga_draw_surface(framebuffer, s, dummy);
+    surface_free(&s);
+    tga_write(framebuffer, "output/triangle_depth_testing.tga", true, false);
+    tga_free(framebuffer);
+}
+
 
 
 int main(){
-    triangle_rasterization();
+    triangle_depth_testing();
     return 0;
 }
