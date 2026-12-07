@@ -4,7 +4,7 @@
 
 typedef struct {
     float x, y, z;
-} Vertex;
+} Vertex; // TODO este tipo de dato se va a reemplazar por clase vector
 
 typedef struct {
     int v[3];

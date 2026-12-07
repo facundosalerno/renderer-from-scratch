@@ -16,7 +16,7 @@ Point project(int w, int h, Vertex v){
     Point p = {
         .x = round((v.x + 1.0) * w / 2), 
         .y = round((v.y + 1.0) * h / 2), 
-        .z = round((v.z + 1.0) * 256 / 2) // Para representar profundidad aca tiene que transformarse de 0 a 255
+        .z = round((v.z + 1.0) * 255.0 / 2) // Para representar profundidad aca tiene que transformarse de 0 a 255
     };
     return p;
 }
@@ -56,9 +56,9 @@ void triangle_rasterization(){
         surface_free(&s);
     }
 
-    //char filename[64];
-    //snprintf(filename, sizeof(filename), "output/rotate/diablo3_pose_bb_%dg.tga", g);
-    tga_write(framebuffer, "output/diablo3_pose_bb.tga", true, false);
+    char filename[64];
+    snprintf(filename, sizeof(filename), "output/diablo3_pose_%dg.tga", 0);
+    tga_write(framebuffer, filename, true, false);
 
     tga_free(framebuffer);
     wavefront_free(&model);
@@ -88,6 +88,6 @@ void triangle_depth_testing(){
 
 
 int main(){
-    triangle_depth_testing();
+    triangle_rasterization();
     return 0;
 }
