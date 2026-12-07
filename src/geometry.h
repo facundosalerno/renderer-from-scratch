@@ -1,8 +1,13 @@
 #pragma once
 
 #include <stdbool.h>
+#include <math.h>
+#include <assert.h>
+
 #include "color.h"
+
 #define SWAP(T, a, b) do { T _tmp = (a); (a) = (b); (b) = _tmp; } while(0)
+#define EPSILON 1e-9 
 
 typedef struct {
     int x, y, z;
@@ -23,6 +28,30 @@ typedef struct {
     Line* lines;
 } Surface;
 
+typedef struct {
+    double v[2];
+} Vec2;
+
+typedef struct {
+    double v[3];
+} Vec3;
+
+typedef struct {
+    double v[4];
+} Vec4;
+
+typedef struct {
+    Vec2 m[2];
+} Matrix2;
+
+typedef struct {
+    Vec3 m[3];
+} Matrix3;
+
+typedef struct {
+    Vec4 m[4];
+} Matrix4;
+
 int min(int, int);
 int max(int, int);
 
@@ -36,5 +65,38 @@ double signed_triangle_area(Triangle);
 bool point_inside_triangle(Point, Triangle);
 Surface triangle_area_sr(Triangle);
 Surface triangle_area_bb(Triangle);
-
 void surface_free(Surface*);
+
+void vec_add(int, double*, double*, double*);
+void vec_sub(int, double*, double*, double*);
+double vec_dot(int, double*, double*);
+
+void matrix_transpose(int, double*, double*);
+void matrix_mul(int, double*, double*, double*);
+
+Vec2 vec2_add(Vec2, Vec2);
+Vec2 vec2_sub(Vec2, Vec2);
+double vec2_dot(Vec2, Vec2);
+
+Vec3 vec3_add(Vec3, Vec3);
+Vec3 vec3_sub(Vec3, Vec3);
+double vec3_dot(Vec3, Vec3);
+
+Vec4 vec4_add(Vec4, Vec4);
+Vec4 vec4_sub(Vec4, Vec4);
+double vec4_dot(Vec4, Vec4);
+
+Matrix2 matrix2_transpose(Matrix2);
+Matrix2 matrix2_mul(Matrix2, Matrix2);
+double matrix2_det(Matrix2);
+Matrix2 matrix2_adj(Matrix2);
+Matrix2 matrix2_inverse(Matrix2);
+
+Matrix3 matrix3_transpose(Matrix3);
+Matrix3 matrix3_mul(Matrix3, Matrix3);
+double matrix3_det(Matrix3);
+Matrix3 matrix3_adj(Matrix3);
+Matrix3 matrix3_inverse(Matrix3);
+
+Matrix4 matrix4_transpose(Matrix4);
+Matrix4 matrix4_mul(Matrix4, Matrix4);
