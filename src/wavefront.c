@@ -6,7 +6,7 @@
 
 Model wavefront_read(const char* filename){
     Model model = {
-        .v = NULL, 
+        .vec = NULL, 
         .v_len = 0, 
         .v_x_lower = 0,
         .v_x_higher = 0,
@@ -45,10 +45,10 @@ Model wavefront_read(const char* filename){
                 wavefront_free(&model);
                 return model;
             }
-            model.v = realloc(model.v, ++model.v_len * sizeof(Vertex));
-            float x = model.v[model.v_len-1].x = atof(raw_x);
-            float y = model.v[model.v_len-1].y = atof(raw_y);
-            float z = model.v[model.v_len-1].z = atof(raw_z);
+            model.vec = realloc(model.vec, ++model.v_len * sizeof(Vec3));
+            float x = model.vec[model.v_len-1].v[0] = atof(raw_x);
+            float y = model.vec[model.v_len-1].v[1] = atof(raw_y);
+            float z = model.vec[model.v_len-1].v[2] = atof(raw_z);
             if(model.v_len == 1){
                 model.v_x_lower = model.v_x_higher = x;
                 model.v_y_lower = model.v_y_higher = y;
@@ -105,8 +105,8 @@ Model wavefront_read(const char* filename){
 }
 
 void wavefront_free(Model* model){
-    free(model->v);
-    model->v = NULL;
+    free(model->vec);
+    model->vec = NULL;
     free(model->f);
     model->f = NULL;
 }

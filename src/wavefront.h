@@ -3,15 +3,11 @@
 #include "geometry.h"
 
 typedef struct {
-    float x, y, z;
-} Vertex; // TODO este tipo de dato se va a reemplazar por clase vector
-
-typedef struct {
     int v[3];
 } Face;
 
 typedef struct {
-    Vertex* v;
+    Vec3* vec;
     int v_len;
     float v_x_lower, v_x_higher;
     float v_y_lower, v_y_higher;

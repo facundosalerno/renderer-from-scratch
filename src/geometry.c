@@ -331,6 +331,12 @@ void vec_sub(int len, double* v1, double* v2, double* out){
     }
 }
 
+void vec_mul(int len, double* v1, double v, double* out){
+    for(int i=0; i<len; i++){
+        out[i] = v1[i] * v;
+    }
+}
+
 double vec_dot(int len, double* v1, double* v2){
     double out = 0.0;
     for(int i=0; i<len; i++){
@@ -372,10 +378,21 @@ void matrix_mul(int len, double* m1, double* m2, double* out){
 
     for(int i=0; i<len; i++){
         for(int j=0; j<len; j++){
+            // Fila x columna
             out[(len * i) + j] = 0.0;
             for(int w=0; w<len; w++){
                 out[(len * i) + j] += m1[(len * i) + w] * m2[(len * w) + j];
             }
+        }
+    }
+}
+
+void matrix_vec_mul(int len, double* m, double* v, double* out){
+    /* Matrix de len x len * Vector de len */
+    for(int i=0; i<len; i++){
+        out[i] = 0;
+        for(int j=0; j<len; j++){
+            out[i] += m[(len * i) + j] * v[j];
         }
     }
 }
@@ -389,6 +406,12 @@ Vec2 vec2_add(Vec2 v1, Vec2 v2){
 Vec2 vec2_sub(Vec2 v1, Vec2 v2){
     Vec2 v3;
     vec_sub(2, v1.v, v2.v, v3.v);
+    return v3;
+}
+
+Vec2 vec2_mul(Vec2 v1, double v){
+    Vec2 v3;
+    vec_mul(2, v1.v, v, v3.v);
     return v3;
 }
 
@@ -408,6 +431,12 @@ Vec3 vec3_sub(Vec3 v1, Vec3 v2){
     return v3;
 }
 
+Vec3 vec3_mul(Vec3 v1, double v){
+    Vec3 v3;
+    vec_mul(3, v1.v, v, v3.v);
+    return v3;
+}
+
 double vec3_dot(Vec3 v1, Vec3 v2){
     return vec_dot(3, v1.v, v2.v);
 }
@@ -421,6 +450,12 @@ Vec4 vec4_add(Vec4 v1, Vec4 v2){
 Vec4 vec4_sub(Vec4 v1, Vec4 v2){
     Vec4 v3;
     vec_sub(4, v1.v, v2.v, v3.v);
+    return v3;
+}
+
+Vec4 vec4_mul(Vec4 v1, double v){
+    Vec4 v3;
+    vec_mul(4, v1.v, v, v3.v);
     return v3;
 }
 
@@ -439,6 +474,12 @@ Matrix2 matrix2_mul(Matrix2 m1, Matrix2 m2){
     Matrix2 m3;
     matrix_mul(2, m1.m[0].v, m2.m[0].v, m3.m[0].v);
     return m3;
+}
+
+Vec2 matrix2_vec2_mul(Matrix2 matrix, Vec2 vector){
+    Vec2 out;
+    matrix_vec_mul(2, matrix.m[0].v, vector.v, out.v);
+    return out;
 }
 
 double matrix2_det(Matrix2 matrix){
@@ -474,6 +515,12 @@ Matrix3 matrix3_mul(Matrix3 m1, Matrix3 m2){
     Matrix3 m3;
     matrix_mul(3, m1.m[0].v, m2.m[0].v, m3.m[0].v);
     return m3;
+}
+
+Vec3 matrix3_vec3_mul(Matrix3 matrix, Vec3 vector){
+    Vec3 out;
+    matrix_vec_mul(3, matrix.m[0].v, vector.v, out.v);
+    return out;
 }
 
 double matrix3_det(Matrix3 matrix){
@@ -552,4 +599,10 @@ Matrix4 matrix4_mul(Matrix4 m1, Matrix4 m2){
     Matrix4 m3;
     matrix_mul(4, m1.m[0].v, m2.m[0].v, m3.m[0].v);
     return m3;
+}
+
+Vec4 matrix4_vec4_mul(Matrix4 matrix, Vec4 vector){
+    Vec4 out;
+    matrix_vec_mul(4, matrix.m[0].v, vector.v, out.v);
+    return out;
 }
