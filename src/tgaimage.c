@@ -1,9 +1,9 @@
+#include "tgaimage.h"
+
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-#include "tgaimage.h"
 
 /**
  * Port directo de https://github.com/ssloy/tinyrenderer/blob/706b2dfecff65daeb93de568ee2c2bd87f277860/tgaimage.cpp
@@ -58,10 +58,10 @@ static int load_rle_data(TGAImage* fb, FILE *in) {
     return 1;
 }
 
-static int unload_rle_data(const TGAImage* fb, FILE *out) {
+static int unload_rle_data(const TGAImageWriter* writer, const uint8_t* data, FILE *out) {
     const uint8_t max_chunk_length = 128;
-    size_t npixels = fb->w * fb->h;
-    int bpp = fb->bpp;
+    size_t npixels = writer->w * writer->h;
+    int bpp = writer->bpp;
     size_t curpix = 0;
     while (curpix < npixels) {
         size_t chunkstart = curpix * bpp;
@@ -71,7 +71,7 @@ static int unload_rle_data(const TGAImage* fb, FILE *out) {
         while (curpix + run_length < npixels && run_length < max_chunk_length) {
             int succ_eq = 1;
             for (int t = 0; succ_eq && t < bpp; t++)
-                succ_eq = (fb->data[curbyte + t] == fb->data[curbyte + t + bpp]);
+                succ_eq = (data[curbyte + t] == data[curbyte + t + bpp]);
             curbyte += bpp;
             if (1 == run_length)
                 raw = !succ_eq;
@@ -86,7 +86,7 @@ static int unload_rle_data(const TGAImage* fb, FILE *out) {
         curpix += run_length;
         fputc(raw ? run_length - 1 : run_length + 127, out);
         if (ferror(out)) return 0;
-        fwrite(fb->data + chunkstart, 1, raw ? run_length * bpp : bpp, out);
+        fwrite(data + chunkstart, 1, raw ? run_length * bpp : bpp, out);
         if (ferror(out)) return 0;
     }
     return 1;
@@ -170,7 +170,7 @@ TGAImage* tga_read(const char *filename){
     return fb;
 }
 
-int tga_write(const TGAImage* fb, const char *filename, bool vflip, bool rle) {
+int tga_write(const TGAImageWriter* writer, const uint8_t* data, const char* filename, bool vflip, bool rle) {
     static const uint8_t developer_area_ref[4] = {0, 0, 0, 0};
     static const uint8_t extension_area_ref[4] = {0, 0, 0, 0};
     static const uint8_t footer[18] = {'T','R','U','E','V','I','S','I','O','N','-','X','F','I','L','E','.','\0'};
@@ -180,17 +180,17 @@ int tga_write(const TGAImage* fb, const char *filename, bool vflip, bool rle) {
         return 0;
     }
     TGAHeader header = {0};
-    header.bitsperpixel = fb->bpp << 3;
-    header.width  = fb->w;
-    header.height = fb->h;
-    header.datatypecode = (fb->bpp == TGA_GRAYSCALE ? (rle ? 11 : 3) : (rle ? 10 : 2));
+    header.bitsperpixel = writer->bpp << 3;
+    header.width  = writer->w;
+    header.height = writer->h;
+    header.datatypecode = (writer->bpp == TGA_GRAYSCALE ? (rle ? 11 : 3) : (rle ? 10 : 2));
     header.imagedescriptor = vflip ? 0x00 : 0x20;
     fwrite(&header, 1, sizeof(header), out);
     if (ferror(out)) goto err;
     if (!rle) {
-        fwrite(fb->data, 1, fb->w * fb->h * fb->bpp, out);
+        fwrite(data, 1, writer->w * writer->h * writer->bpp, out);
         if (ferror(out)) goto err;
-    } else if (!unload_rle_data(fb, out)) goto err;
+    } else if (!unload_rle_data(writer, data, out)) goto err;
     fwrite(developer_area_ref, 1, sizeof(developer_area_ref), out);
     if (ferror(out)) goto err;
     fwrite(extension_area_ref, 1, sizeof(extension_area_ref), out);
@@ -243,19 +243,20 @@ void tga_set(TGAImage* fb, Point point, Color c) {
     memcpy(fb->data + (point.x + point.y * fb->w) * fb->bpp, c.bgra, fb->bpp);
 }
 
-void tga_draw_line(TGAImage* fb, Line line, Color color){
-    for(unsigned int i=0; i < line.len; i++){
-        Point p = line.points[i];
+void tga_draw_line(TGAImage* fb, const Line* line, Color color){
+    for(unsigned int i=0; i < line->len; i++){
+        Point p = line->points[i];
         if(p.z <= tga_get(fb, p).bgra[0])
+            // TODO esta es logica de hidden faces y no deberia dependes de tga, mover a otro lugar
             continue;
-        tga_set(fb, line.points[i], line.points[i].color /*color*/);
+        tga_set(fb, line->points[i], line->points[i].color /*color*/);
     }
 }
 
-void tga_draw_surface(TGAImage* fb, Surface surface, Color color){
-    if(surface.lines != NULL){
-        for(unsigned int i=0; i<surface.len; i++){
-            tga_draw_line(fb, surface.lines[i], color);
+void tga_draw_surface(TGAImage* fb, const Surface* area, Color color){
+    if(area->lines != NULL){
+        for(unsigned int i=0; i<area->len; i++){
+            tga_draw_line(fb, &area->lines[i], color);
         }   
     }
 }

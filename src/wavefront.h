@@ -15,9 +15,7 @@ typedef struct {
 
     Face* f;
     int f_len;
-
-    const char* error;
 } Model;
 
-Model wavefront_read(const char* filename);
+Model* wavefront_create(char** definition, const char** error);
 void wavefront_free(Model* model);

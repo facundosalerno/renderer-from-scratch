@@ -1,8 +1,9 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stdint.h>
 
-#include "geometry.h"
+#include "raster.h"
 #include "color.h"
 /**
  * Port directo de https://github.com/ssloy/tinyrenderer/blob/706b2dfecff65daeb93de568ee2c2bd87f277860/tgaimage.h
@@ -38,11 +39,19 @@ typedef struct {
     uint8_t* data;
 } TGAImage;
 
+typedef struct {
+    int w;
+    int h;
+    TGAFormat bpp;
+} TGAImageWriter;
+
 TGAImage* tga_create(int w, int h, TGAFormat bpp);
-TGAImage* tga_read(const char* filename);
 void tga_free(TGAImage* fb);
 
-int tga_write(const TGAImage* fb, const char* filename, bool vflip, bool rle);
+TGAImage* tga_read(const char* filename);
+
+// TODO esta funcion ya no depende de TGAImage, mejorar esta parte
+int tga_write(const TGAImageWriter* writer, const uint8_t* data, const char* filename, bool vflip, bool rle);
 
 void tga_flip_horizontally(TGAImage* fb);
 void tga_flip_vertically(TGAImage* fb);
@@ -50,5 +59,5 @@ void tga_flip_vertically(TGAImage* fb);
 Color tga_get(const TGAImage* fb, Point point);
 void tga_set(TGAImage* fb, Point point, Color c);
 
-void tga_draw_line(TGAImage* fb, Line line, Color color);
-void tga_draw_surface(TGAImage* fb, Surface area, Color color);
+// void tga_draw_line(TGAImage* fb, const Line* line, Color color);
+// void tga_draw_surface(TGAImage* fb, const Surface* area, Color color);
