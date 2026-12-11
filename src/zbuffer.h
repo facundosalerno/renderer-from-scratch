@@ -8,6 +8,8 @@ typedef struct {
     int w;
     int h;
     double *data;
+    double min;
+    double max;
 } ZBuffer;
 
 ZBuffer* zbuffer_create(int w, int h);

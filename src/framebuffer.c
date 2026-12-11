@@ -44,7 +44,7 @@ Color framebuffer_get(const Framebuffer* fb, int x, int y){
 void framebuffer_clear(Framebuffer* fb, Color color){
     for(int y=0; y < fb->h; y++){
         for(int x=0; x < fb->w; x++){
-            memcpy(fb->data + (x + y * fb->w) * fb->bpp, color.bgra, fb->bpp);
+            framebuffer_set(fb, x, y, color);
         }
     }
 }

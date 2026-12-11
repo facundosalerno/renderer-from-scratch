@@ -1,3 +1,4 @@
+#include <math.h>
 #include <stdio.h> 
 #include <stdbool.h>
 #include <stdlib.h>
@@ -62,6 +63,18 @@ void triangle_rasterization(){
             raster_draw_surface(s, fb, zb);
             //Color random_color = {.bgra={rand() % 255, rand() % 255, rand() % 255}, .bytespp=4};
             surface_free(s);
+        }
+
+        // TODO: esto es temporal, el buffer de profundidad solo conoce al final los maximos y minimos, asi que actualizamos
+        // el buffer de color para que la imagen se vea bien, mas adelante seguro haya que sacarlo
+        for(int y=0; y < zb->h; y++){
+            for(int x=0; x < zb->w; x++){
+                double z = zbuffer_get(zb, x, y);
+                if(z == -INFINITY)
+                    continue;
+                // Transformaciones: [min, max] -> [min-min, max-min] -> [0, max-min] -> [0, 255]
+                framebuffer_set(fb, x, y, (Color){.bgra = {0, 0, round((z - zb->min) * 255.0 / (zb->max - zb->min)), 255}, .bytespp = 4});
+            }
         }
 
         char filename[64];

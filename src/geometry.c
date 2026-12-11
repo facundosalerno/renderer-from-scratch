@@ -276,10 +276,8 @@ double matrix2_det(Matrix2 m){
 }
 
 Matrix2 matrix2_adj(Matrix2 m){
-    Matrix2 adj = {.m={
-        {.v = {m.m[1].v[1], m.m[0].v[1] * -1}},
-        {.v = {m.m[1].v[0] * -1, m.m[0].v[0]}},
-    }};
+    Matrix2 adj;
+    matrix_adj(2, m.m[0].v, adj.m[0].v);
     return adj;
 }
 

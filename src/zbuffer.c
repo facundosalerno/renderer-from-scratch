@@ -27,6 +27,10 @@ void zbuffer_set(ZBuffer* zb, int x, int y, double z){
     if (!zb->data || x < 0 || y < 0 || x >= zb->w || y >= zb->h) 
         return;
     zb->data[(y * zb->w) + x] = z;
+    if(z >= zb->max)
+        zb->max = z;
+    if(z <= zb->min)
+        zb->min = z;
 }
 
 double zbuffer_get(const ZBuffer* zb, int x, int y){
@@ -36,6 +40,8 @@ double zbuffer_get(const ZBuffer* zb, int x, int y){
 }
 
 void zbuffer_clear(ZBuffer* zb){
+    zb->min = INFINITY;
+    zb->max = -INFINITY;
     for(int i=0; i < zb->w * zb->h; i++){
         zb->data[i] = -INFINITY;
     }
@@ -46,7 +52,8 @@ uint8_t* zbuffer_debug(ZBuffer* zb){
     const int bpp = 1; // 1 byte por color, escala de grises
     uint8_t* data = calloc(zb->w * zb->h, sizeof(uint8_t)*bpp);
     for(int i=0; i < zb->w * zb->h; i++){
-        data[i] = zb->data[i];
+        if(zb->data[i] != -INFINITY)
+            data[i] = zb->data[i];
     }
     return data;
 }

@@ -285,7 +285,8 @@ Surface* triangle_area_bb(Triangle triangle){
                 // Profundidad para zbuffer
                 p->z = alpha * a.z + beta * b.z + gamma * c.z;
                 // Color para framebuffer
-                p->color = (Color){.bgra = {p->z, 0, 0, 255}, .bytespp = 4};
+                // TODO temporalmente movido al for del zbuffer en main.c
+                // p->color = (Color){.bgra = {p->z, 0, 0, 255}, .bytespp = 4};
             }
         }
 
