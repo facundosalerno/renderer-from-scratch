@@ -24,9 +24,9 @@ void vec_sub(int len, double* v1, double* v2, double* out){
     }
 }
 
-void vec_mul(int len, double* v1, double v, double* out){
+void vec_mul_scalar(int len, double* v, double s, double* out){
     for(int i=0; i<len; i++){
-        out[i] = v1[i] * v;
+        out[i] = v[i] * s;
     }
 }
 
@@ -80,7 +80,97 @@ void matrix_mul(int len, double* m1, double* m2, double* out){
     }
 }
 
-void matrix_vec_mul(int len, double* m, double* v, double* out){
+void matrix_mul_scalar(int len, double* m, double s, double* out){
+
+    for(int i=0; i<len; i++){
+        for(int j=0; j<len; j++){
+            out[(len * i) + j] = m[(len * i) + j] * s;
+        }
+    }
+}
+
+double matrix_det(int len, double* m){
+    assert(len >= 1);
+    if(len == 1)
+        // Caso especial
+        return m[0];
+    if(len == 2)
+        // Caso base
+        return m[0] * m[3] - m[1] * m[2];
+
+    double out = 0;
+    int i = 0;
+    for(int j=0; j<len; j++){
+        // Recorremos la primer fila (i=0) y cada una de sus columnas (0<j<len)
+
+        // Esta parte es similar a la de la adjunta, hay que descartar fila i columna j
+        // y guardar todo en una submatriz
+
+        // Genero una submatriz de (len-1)x(len-1) con todos sus elementos contiguos en memoria
+        int sub_len = len - 1;
+        double sub[sub_len * sub_len];
+        int next_sub_r = 0;
+        for(int r=0; r<len; r++){
+
+            // Descarta toda la fila i
+            if(r == i) continue;
+
+            int next_sub_c = 0;
+            for(int c=0; c<len; c++){
+
+                // Descarta toda la columna j
+                if(c == j) continue;
+
+                sub[(sub_len * next_sub_r) + next_sub_c] = m[(len * r) + c];
+                ++next_sub_c;
+            }
+            ++next_sub_r;
+        }
+
+        // La parte distinta respecto a calcular la adjunta es que ahora la submatriz la tenemos
+        // que seguir achicando recursivamente hasta que quede una 2x2
+
+        // Caso recursivo
+        out += m[(len * i) + j] * matrix_det(sub_len, sub) * ((i+j) % 2 == 0 ? 1 : -1);
+    }
+    return out;
+}
+
+void matrix_adj(int len, double* m, double* out){
+    for(int i=0; i<len; i++){
+        for(int j=0; j<len; j++){
+            // Cada posicion i, j es una posicion de la matriz. Se debe descartar la fila y columna entera
+            // de dicha casilla y eso nos deja una matriz (len-1)x(len-1) resultante.
+            
+            // Genero una submatriz de (len-1)x(len-1) con todos sus elementos contiguos en memoria
+            int sub_len = len - 1;
+            double sub[sub_len * sub_len];
+            int next_sub_r = 0;
+            for(int r=0; r<len; r++){
+
+                // Descarta toda la fila i
+                if(r == i) continue;
+
+                int next_sub_c = 0;
+                for(int c=0; c<len; c++){
+                    
+                    // Descarta toda la columna j
+                    if(c == j) continue;
+
+                    sub[(sub_len * next_sub_r) + next_sub_c] = m[(len * r) + c];
+                    ++next_sub_c;
+                }
+                ++next_sub_r;
+            }
+            
+            // El valor del determinante se guarda transpuesto (en ji en lugar de ij) y aplica la regla
+            // de signos cuando i+j es impar
+            out[(len * j) + i] = matrix_det(sub_len, sub) * ((i+j) % 2 == 0 ? 1 : -1);
+        }
+    }
+}
+
+void matrix_mul_vec(int len, double* m, double* v, double* out){
     /* Matrix de len x len * Vector de len */
     for(int i=0; i<len; i++){
         out[i] = 0;
@@ -102,9 +192,9 @@ Vec2 vec2_sub(Vec2 v1, Vec2 v2){
     return v3;
 }
 
-Vec2 vec2_mul(Vec2 v1, double v){
+Vec2 vec2_mul_scalar(Vec2 v, double s){
     Vec2 v3;
-    vec_mul(2, v1.v, v, v3.v);
+    vec_mul_scalar(2, v.v, s, v3.v);
     return v3;
 }
 
@@ -124,9 +214,9 @@ Vec3 vec3_sub(Vec3 v1, Vec3 v2){
     return v3;
 }
 
-Vec3 vec3_mul(Vec3 v1, double v){
+Vec3 vec3_mul_scalar(Vec3 v, double s){
     Vec3 v3;
-    vec_mul(3, v1.v, v, v3.v);
+    vec_mul_scalar(3, v.v, s, v3.v);
     return v3;
 }
 
@@ -146,9 +236,9 @@ Vec4 vec4_sub(Vec4 v1, Vec4 v2){
     return v3;
 }
 
-Vec4 vec4_mul(Vec4 v1, double v){
+Vec4 vec4_mul_scalar(Vec4 v, double s){
     Vec4 v3;
-    vec_mul(4, v1.v, v, v3.v);
+    vec_mul_scalar(4, v.v, s, v3.v);
     return v3;
 }
 
@@ -156,10 +246,10 @@ double vec4_dot(Vec4 v1, Vec4 v2){
     return vec_dot(4, v1.v, v2.v);
 }
 
-Matrix2 matrix2_transpose(Matrix2 matrix){
+Matrix2 matrix2_transpose(Matrix2 m){
     Matrix2 transposed;
     // Le pasa el primer elemento (el primer double), el resto estan todos contiguos en memoria
-    matrix_transpose(2, matrix.m[0].v, transposed.m[0].v);
+    matrix_transpose(2, m.m[0].v, transposed.m[0].v);
     return transposed;
 }
 
@@ -169,38 +259,40 @@ Matrix2 matrix2_mul(Matrix2 m1, Matrix2 m2){
     return m3;
 }
 
-Vec2 matrix2_vec2_mul(Matrix2 matrix, Vec2 vector){
+Matrix2 matrix2_mul_scalar(Matrix2 m, double s){
+    Matrix2 m3;
+    matrix_mul_scalar(2, m.m[0].v, s, m3.m[0].v);
+    return m3;
+}
+
+Vec2 matrix2_mul_vec2(Matrix2 m, Vec2 v){
     Vec2 out;
-    matrix_vec_mul(2, matrix.m[0].v, vector.v, out.v);
+    matrix_mul_vec(2, m.m[0].v, v.v, out.v);
     return out;
 }
 
-double matrix2_det(Matrix2 matrix){
-    return matrix.m[0].v[0] * matrix.m[1].v[1] - matrix.m[0].v[1] * matrix.m[1].v[0];
+double matrix2_det(Matrix2 m){
+    return matrix_det(2, m.m[0].v);
 }
 
-Matrix2 matrix2_adj(Matrix2 matrix){
+Matrix2 matrix2_adj(Matrix2 m){
     Matrix2 adj = {.m={
-        {.v = {matrix.m[1].v[1], matrix.m[0].v[1] * -1}},
-        {.v = {matrix.m[1].v[0] * -1, matrix.m[0].v[0]}},
+        {.v = {m.m[1].v[1], m.m[0].v[1] * -1}},
+        {.v = {m.m[1].v[0] * -1, m.m[0].v[0]}},
     }};
     return adj;
 }
 
-Matrix2 matrix2_inverse(Matrix2 matrix){
-    double det = matrix2_det(matrix);
+Matrix2 matrix2_inverse(Matrix2 m){
+    double det = matrix2_det(m);
     assert(fabs(det) >= EPSILON);
-    Matrix2 adj = matrix2_adj(matrix);
-    Matrix2 inverse = {.m={
-        {.v = {adj.m[0].v[0] / det, adj.m[0].v[1] / det}},
-        {.v = {adj.m[1].v[0] / det, adj.m[1].v[1] / det}}
-    }};
-    return inverse;
+    Matrix2 adj = matrix2_adj(m);
+    return matrix2_mul_scalar(adj, 1/det);
 }
 
-Matrix3 matrix3_transpose(Matrix3 matrix){
+Matrix3 matrix3_transpose(Matrix3 m){
     Matrix3 transposed;
-    matrix_transpose(3, matrix.m[0].v, transposed.m[0].v);
+    matrix_transpose(3, m.m[0].v, transposed.m[0].v);
     return transposed;
 }
 
@@ -210,81 +302,38 @@ Matrix3 matrix3_mul(Matrix3 m1, Matrix3 m2){
     return m3;
 }
 
-Vec3 matrix3_vec3_mul(Matrix3 matrix, Vec3 vector){
+Matrix3 matrix3_mul_scalar(Matrix3 m, double s){
+    Matrix3 m3;
+    matrix_mul_scalar(3, m.m[0].v, s, m3.m[0].v);
+    return m3;
+}
+
+Vec3 matrix3_mul_vec3(Matrix3 m, Vec3 v){
     Vec3 out;
-    matrix_vec_mul(3, matrix.m[0].v, vector.v, out.v);
+    matrix_mul_vec(3, m.m[0].v, v.v, out.v);
     return out;
 }
 
-double matrix3_det(Matrix3 matrix){
-    /*
-     * matrix:
-     *  0: | 0 1 2 |
-     *  1: | 0 1 2 |
-     *  2: | 0 1 2 |
-     */
-
-    double a = matrix.m[0].v[0];
-    double b = matrix.m[0].v[1];
-    double c = matrix.m[0].v[2];
-
-    Matrix2 sub0 = {{{{matrix.m[1].v[1], matrix.m[1].v[2]}}, {{matrix.m[2].v[1] ,matrix.m[2].v[2]}}}};
-    Matrix2 sub1 = {{{{matrix.m[1].v[0], matrix.m[1].v[2]}}, {{matrix.m[2].v[0] ,matrix.m[2].v[2]}}}};
-    Matrix2 sub2 = {{{{matrix.m[1].v[0], matrix.m[1].v[1]}}, {{matrix.m[2].v[0] ,matrix.m[2].v[1]}}}};
-
-    return a * matrix2_det(sub0) - b * matrix2_det(sub1) + c * matrix2_det(sub2);
+double matrix3_det(Matrix3 m){
+    return matrix_det(3, m.m[0].v);
 }
 
-Matrix3 matrix3_adj(Matrix3 matrix){
-    // TODO este algoritmo podria generalizarse?
+Matrix3 matrix3_adj(Matrix3 m){
     Matrix3 adj;
-    for(int i=0; i<3; i++){
-        for(int j=0; j<3; j++){
-            // Cada posicion i, j es una posicion de la matriz. Se debe descartar la fila y columna entera
-            // de dicha casilla y eso nos deja una matriz 2x2 resultante.
-            
-            // Genero una submatriz de 2x2 con todos sus elementos contiguos en memoria
-            Matrix2 sub;
-            int next_sub_r = 0;
-            for(int r=0; r<3; r++){
-
-                if(r == i) continue;
-
-                int next_sub_c = 0;
-                for(int c=0; c<3; c++){
-                    // Itero toda la matriz de vuelta salteando la fila i y columna j
-
-                    if(c == j) continue;
-
-                    sub.m[next_sub_r].v[next_sub_c] = matrix.m[r].v[c];
-                    ++next_sub_c;
-                }
-                ++next_sub_r;
-            }
-            
-            // El valor del determinante se guarda transpuesto (en ji en lugar de ij) y aplica la regla
-            // de signos cuando i+j es impar
-            adj.m[j].v[i] = matrix2_det(sub) * ((i+j) % 2 == 0 ? 1 : -1);
-        }
-    }
+    matrix_adj(3, m.m[0].v, adj.m[0].v);
     return adj;
 }
 
-Matrix3 matrix3_inverse(Matrix3 matrix){
-    double det = matrix3_det(matrix);
+Matrix3 matrix3_inverse(Matrix3 m){
+    double det = matrix3_det(m);
     assert(fabs(det) >= EPSILON);
-    Matrix3 adj = matrix3_adj(matrix);
-    Matrix3 inverse = {.m={
-        {.v = {adj.m[0].v[0] / det, adj.m[0].v[1] / det, adj.m[0].v[2] / det}},
-        {.v = {adj.m[1].v[0] / det, adj.m[1].v[1] / det, adj.m[1].v[2] / det}},
-        {.v = {adj.m[2].v[0] / det, adj.m[2].v[1] / det, adj.m[2].v[2] / det}},
-    }};
-    return inverse;
+    Matrix3 adj = matrix3_adj(m);
+    return matrix3_mul_scalar(adj, 1/det);
 }
 
-Matrix4 matrix4_transpose(Matrix4 matrix){
+Matrix4 matrix4_transpose(Matrix4 m){
     Matrix4 transposed;
-    matrix_transpose(4, matrix.m[0].v, transposed.m[0].v);
+    matrix_transpose(4, m.m[0].v, transposed.m[0].v);
     return transposed;
 }
 
@@ -294,8 +343,31 @@ Matrix4 matrix4_mul(Matrix4 m1, Matrix4 m2){
     return m3;
 }
 
-Vec4 matrix4_vec4_mul(Matrix4 matrix, Vec4 vector){
+Matrix4 matrix4_mul_scalar(Matrix4 m, double s){
+    Matrix4 m3;
+    matrix_mul_scalar(4, m.m[0].v, s, m3.m[0].v);
+    return m3;
+}
+
+Vec4 matrix4_mul_vec4(Matrix4 m, Vec4 v){
     Vec4 out;
-    matrix_vec_mul(4, matrix.m[0].v, vector.v, out.v);
+    matrix_mul_vec(4, m.m[0].v, v.v, out.v);
     return out;
+}
+
+double matrix4_det(Matrix4 m){
+    return matrix_det(4, m.m[0].v);
+}
+
+Matrix4 matrix4_adj(Matrix4 m){
+    Matrix4 adj;
+    matrix_adj(4, m.m[0].v, adj.m[0].v);
+    return adj;
+}
+
+Matrix4 matrix4_inverse(Matrix4 m){
+    double det = matrix4_det(m);
+    assert(fabs(det) >= EPSILON);
+    Matrix4 adj = matrix4_adj(m);
+    return matrix4_mul_scalar(adj, 1/det);
 }
