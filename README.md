@@ -2,7 +2,7 @@
 
 Work in progress. A software renderer in C, following the [tinyrenderer](https://haqr.eu/tinyrenderer/).
 
-![sample render](output/diablo_animation.gif)
+![sample render](assets/diablo3.gif)
 
 ## Build
 
